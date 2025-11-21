@@ -7,7 +7,7 @@ from src.auth.iam_client import IAMClient
 from src.client.wxgov_client import WxGovClient
 from src.config import Config
 from src.tools.external_model import create_external_model
-from src.tools.model_entry import create_model_entry
+from src.tools.use_case import create_use_case
 from src.tools.tracking import track_model
 from src.tools.workspace import associate_workspaces_to_use_case
 from src.utils.exceptions import ValidationError
@@ -41,12 +41,12 @@ def mock_wxgov_client(mock_config, mock_iam_client):
     return client
 
 
-class TestCreateModelEntry:
-    """Tests for create_model_entry tool."""
+class TestCreateUseCase:
+    """Tests for create_use_case tool."""
     
     @pytest.mark.asyncio
-    async def test_create_model_entry_success(self, mock_wxgov_client):
-        """Test successful model entry creation."""
+    async def test_create_use_case_success(self, mock_wxgov_client):
+        """Test successful use case creation."""
         # Mock API response
         mock_wxgov_client.post = AsyncMock(return_value={
             "metadata": {
@@ -56,51 +56,51 @@ class TestCreateModelEntry:
         })
         
         # Call the tool
-        result = await create_model_entry(
+        result = await create_use_case(
             client=mock_wxgov_client,
             name="Test Model",
             description="Test Description",
-            catalog_id="catalog-123",
+            inventory_id="catalog-123",
             risk_level="low",
             status="development"
         )
         
         # Assertions
         assert result["success"] is True
-        assert result["operation"] == "create_model_entry"
+        assert result["operation"] == "create_use_case"
         assert result["result"]["asset_id"] == "test-asset-123"
         assert result["result"]["name"] == "Test Model"
-        assert "Successfully created model entry" in result["message"]
+        assert "Successfully created use case" in result["message"]
         
         # Verify API was called correctly
         mock_wxgov_client.post.assert_called_once()
         call_args = mock_wxgov_client.post.call_args
-        assert call_args[1]["path"] == "/v1/aigov/model_inventory/model_entries"
+        assert call_args[1]["path"] == "/v1/aigov/model_inventory/use_cases"
         assert call_args[1]["params"]["catalog_id"] == "catalog-123"
     
     @pytest.mark.asyncio
-    async def test_create_model_entry_validation_error(self, mock_wxgov_client):
+    async def test_create_use_case_validation_error(self, mock_wxgov_client):
         """Test validation error for empty name."""
         with pytest.raises(ValidationError) as exc_info:
-            await create_model_entry(
+            await create_use_case(
                 client=mock_wxgov_client,
                 name="",
                 description="Test Description",
-                catalog_id="catalog-123"
+                inventory_id="catalog-123"
             )
         
         assert "name cannot be empty" in str(exc_info.value)
         assert exc_info.value.field == "name"
     
     @pytest.mark.asyncio
-    async def test_create_model_entry_invalid_risk_level(self, mock_wxgov_client):
+    async def test_create_use_case_invalid_risk_level(self, mock_wxgov_client):
         """Test validation error for invalid risk level."""
         with pytest.raises(ValidationError) as exc_info:
-            await create_model_entry(
+            await create_use_case(
                 client=mock_wxgov_client,
                 name="Test Model",
                 description="Test Description",
-                catalog_id="catalog-123",
+                inventory_id="catalog-123",
                 risk_level="invalid"
             )
         
@@ -127,7 +127,7 @@ class TestCreateExternalModel:
             client=mock_wxgov_client,
             name="Test External Model",
             description="Test Description",
-            catalog_id="catalog-123",
+            inventory_id="catalog-123",
             model_type="classification",
             external_model_provider="AWS SageMaker"
         )
@@ -149,7 +149,7 @@ class TestCreateExternalModel:
                 client=mock_wxgov_client,
                 name="Test Model",
                 description="Test Description",
-                catalog_id="catalog-123",
+                inventory_id="catalog-123",
                 model_type="classification",
                 external_model_provider=""
             )

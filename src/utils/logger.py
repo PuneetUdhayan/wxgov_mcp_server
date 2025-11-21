@@ -23,8 +23,8 @@ def setup_logger(name: str = "wxgov_mcp_server", level: int = logging.INFO) -> l
     if logger.handlers:
         return logger
     
-    # Create console handler
-    handler = logging.StreamHandler(sys.stdout)
+    # Create console handler - use stderr to avoid interfering with MCP protocol on stdout
+    handler = logging.StreamHandler(sys.stderr)
     handler.setLevel(level)
     
     # Create formatter

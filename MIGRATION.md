@@ -28,7 +28,7 @@ def get_clients():
     return _config, _iam_client, _wxgov_client
 
 @app.tool()
-async def create_model_entry(...) -> str:
+async def create_use_case(...) -> str:
     config, iam_client, wxgov_client = get_clients()
     # Tool implementation...
     return f"✅ {result['message']}"
@@ -64,7 +64,7 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[AppContext]:
 mcp = FastMCP("watsonx.governance", lifespan=app_lifespan)
 
 @mcp.tool()
-async def create_model_entry(
+async def create_use_case(
     ...,
     ctx: Context[ServerSession, AppContext]
 ) -> ModelEntryResult:
@@ -128,7 +128,7 @@ class AppContext:
 Create `src/models/` directory with response models:
 
 ```python
-# src/models/model_entry.py
+# src/models/use_case.py
 from pydantic import BaseModel, Field
 
 class ModelEntryResult(BaseModel):
@@ -180,21 +180,21 @@ mcp = FastMCP(
 **Before:**
 ```python
 @app.tool()
-async def create_model_entry(
+async def create_use_case(
     name: str,
     description: str,
     catalog_id: str,
     # ... other params
 ) -> str:
     config, iam_client, wxgov_client = get_clients()
-    result = await create_model_entry_impl(...)
+    result = await create_use_case_impl(...)
     return f"✅ {result['message']}\n\nDetails:\n{_format_result(result['result'])}"
 ```
 
 **After:**
 ```python
 @mcp.tool()
-async def create_model_entry(
+async def create_use_case(
     name: str,
     description: str,
     catalog_id: str,
@@ -209,7 +209,7 @@ async def create_model_entry(
     await ctx.info(f"Creating model entry: {name}")
     
     # Call implementation
-    result = await create_model_entry_impl(...)
+    result = await create_use_case_impl(...)
     
     # Return structured output
     return ModelEntryResult(
@@ -307,7 +307,7 @@ uv run mcp dev main.py
 
 ### 3. Verify Tools Work
 All four tools should work identically:
-- `create_model_entry`
+- `create_use_case`
 - `create_external_model`
 - `associate_workspaces_to_use_case`
 - `track_model`

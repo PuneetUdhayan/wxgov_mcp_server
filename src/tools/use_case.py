@@ -1,4 +1,4 @@
-"""Tool for creating model entries (AI use cases) in watsonx.governance."""
+"""Tool for creating use cases (AI use cases) in watsonx.governance."""
 
 from typing import Any, Optional
 
@@ -9,11 +9,11 @@ from src.utils.logger import setup_logger
 logger = setup_logger(__name__)
 
 
-async def create_model_entry(
+async def create_use_case(
     client: WxGovClient,
     name: str,
     description: str,
-    catalog_id: str,
+    inventory_id: str,
     risk_level: str = "low",
     status: str = "development",
     owner: Optional[str] = None,
@@ -23,16 +23,16 @@ async def create_model_entry(
     api_key: Optional[str] = None
 ) -> dict[str, Any]:
     """
-    Create a new Model Entry (AI Use Case) in watsonx.governance.
+    Create a new Use Case (AI Use Case) in watsonx.governance.
     
-    A Model Entry represents an AI use case that can track multiple model versions
+    A Use Case represents an AI use case that can track multiple model versions
     throughout their lifecycle.
     
     Args:
         client: WxGov HTTP client
-        name: Name of the model entry
+        name: Name of the use case
         description: Detailed description of the AI use case
-        catalog_id: Target catalog GUID where the model entry will be created
+        inventory_id: Target inventory GUID where the use case will be created
         risk_level: Risk level (low, medium, high). Defaults to "low"
         status: Current status (development, validation, production, retired). Defaults to "development"
         owner: Owner identifier (defaults to authenticated user)
@@ -45,7 +45,7 @@ async def create_model_entry(
         Dictionary containing:
             - success: Boolean indicating success
             - operation: Operation name
-            - result: Created model entry details including asset_id
+            - result: Created use case details including asset_id
             - message: Human-readable success message
             - metadata: Additional execution metadata
     
@@ -54,11 +54,11 @@ async def create_model_entry(
         APIError: If API request fails
     
     Example:
-        >>> result = await create_model_entry(
+        >>> result = await create_use_case(
         ...     client=client,
         ...     name="Customer Churn Prediction",
         ...     description="ML model to predict customer churn risk",
-        ...     catalog_id="abc-123-def",
+        ...     inventory_id="abc-123-def",
         ...     risk_level="medium",
         ...     tags=["churn", "classification"]
         ... )
@@ -66,13 +66,13 @@ async def create_model_entry(
     """
     # Validate inputs
     if not name or not name.strip():
-        raise ValidationError("Model entry name cannot be empty", field="name")
+        raise ValidationError("Use case name cannot be empty", field="name")
     
     if not description or not description.strip():
-        raise ValidationError("Model entry description cannot be empty", field="description")
+        raise ValidationError("Use case description cannot be empty", field="description")
     
-    if not catalog_id or not catalog_id.strip():
-        raise ValidationError("Catalog ID cannot be empty", field="catalog_id")
+    if not inventory_id or not inventory_id.strip():
+        raise ValidationError("Inventory ID cannot be empty", field="inventory_id")
     
     # Validate risk_level
     valid_risk_levels = ["low", "medium", "high"]
@@ -90,7 +90,7 @@ async def create_model_entry(
             field="status"
         )
     
-    logger.info(f"Creating model entry: {name} in catalog {catalog_id}")
+    logger.info(f"Creating use case: {name} in inventory {inventory_id}")
     
     # Prepare request body
     request_body: dict[str, Any] = {
@@ -112,8 +112,8 @@ async def create_model_entry(
     # Make API request
     try:
         response = await client.post(
-            path="/v1/aigov/model_inventory/model_entries",
-            params={"catalog_id": catalog_id},
+            path="/v1/aigov/model_inventory/use_cases",
+            params={"catalog_id": inventory_id},
             json=request_body,
             environment=environment,
             api_key=api_key
@@ -125,30 +125,30 @@ async def create_model_entry(
         
         result = {
             "success": True,
-            "operation": "create_model_entry",
+            "operation": "create_use_case",
             "result": {
                 "asset_id": asset_id,
                 "name": name,
                 "description": description,
-                "catalog_id": catalog_id,
+                "inventory_id": inventory_id,
                 "risk_level": risk_level,
                 "status": status,
                 "created_at": created_at,
                 "owner": owner,
                 "tags": tags
             },
-            "message": f"Successfully created model entry '{name}' in catalog {catalog_id}",
+            "message": f"Successfully created use case '{name}' in inventory {inventory_id}",
             "metadata": {
                 "environment": environment or client.config.environment,
                 "raw_response": response
             }
         }
         
-        logger.info(f"Model entry created successfully: {asset_id}")
+        logger.info(f"Use case created successfully: {asset_id}")
         return result
         
     except Exception as e:
-        logger.error(f"Failed to create model entry: {str(e)}")
+        logger.error(f"Failed to create use case: {str(e)}")
         raise
 
 # Made with Bob

@@ -1,15 +1,15 @@
-"""Pydantic models for model entry tool outputs."""
+"""Pydantic models for use case tool outputs."""
 
 from pydantic import BaseModel, Field
 
 
-class ModelEntryResult(BaseModel):
-    """Structured output for model entry creation."""
+class UseCaseResult(BaseModel):
+    """Structured output for use case creation."""
     
-    asset_id: str = Field(description="Created model entry asset ID")
-    name: str = Field(description="Model entry name")
-    description: str = Field(description="Model entry description")
-    catalog_id: str = Field(description="Catalog ID where entry was created")
+    asset_id: str = Field(description="Created use case asset ID")
+    name: str = Field(description="Use case name")
+    description: str = Field(description="Use case description")
+    inventory_id: str = Field(description="Inventory ID where entry was created")
     risk_level: str = Field(description="Risk level (low, medium, high)")
     status: str = Field(description="Current status (development, validation, production, retired)")
     created_at: str | None = Field(None, description="Creation timestamp")

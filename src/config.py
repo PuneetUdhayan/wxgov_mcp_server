@@ -5,11 +5,21 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings
 
 from src.utils.exceptions import ConfigurationError
 from src.utils.logger import setup_logger
+
+# Load .env file at module import time
+# This ensures environment variables are available before Config is instantiated
+env_path = Path(__file__).parent.parent / ".env"
+if env_path.exists():
+    load_dotenv(env_path)
+    print(f"Loaded environment variables from {env_path}")
+else:
+    print(f"Warning: .env file not found at {env_path}")
 
 logger = setup_logger(__name__)
 
@@ -70,6 +80,7 @@ class Config(BaseSettings):
         case_sensitive = False
         env_file = ".env"
         env_file_encoding = "utf-8"
+        extra = "ignore"  # Allow extra env vars (like API keys) that aren't Config fields
     
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)

@@ -7,14 +7,14 @@ from src.auth.iam_client import IAMClient
 from src.client.wxgov_client import WxGovClient
 from src.config import get_config
 from src.tools.external_model import create_external_model
-from src.tools.model_entry import create_model_entry
+from src.tools.use_case import create_use_case
 from src.tools.tracking import track_model
 from src.tools.workspace import associate_workspaces_to_use_case
 
 
-async def example_create_model_entry():
-    """Example: Create a model entry (AI use case)."""
-    print("\n=== Example 1: Create Model Entry ===\n")
+async def example_create_use_case():
+    """Example: Create a use case (AI use case)."""
+    print("\n=== Example 1: Create Use Case ===\n")
     
     # Initialize clients
     config = get_config()
@@ -22,12 +22,12 @@ async def example_create_model_entry():
     wxgov_client = WxGovClient(config, iam_client)
     
     try:
-        # Create a model entry
-        result = await create_model_entry(
+        # Create a use case
+        result = await create_use_case(
             client=wxgov_client,
             name="Customer Churn Prediction Model",
             description="Machine learning model to predict customer churn risk based on usage patterns",
-            catalog_id=os.getenv("CATALOG_ID", "your-catalog-id"),
+            inventory_id=os.getenv("CATALOG_ID", "your-catalog-id"),
             risk_level="medium",
             status="development",
             tags=["churn", "classification", "customer-analytics"]
@@ -60,7 +60,7 @@ async def example_create_external_model():
             client=wxgov_client,
             name="Fraud Detection XGBoost v1.2",
             description="XGBoost model trained on historical transaction data for fraud detection",
-            catalog_id=os.getenv("CATALOG_ID", "your-catalog-id"),
+            inventory_id=os.getenv("CATALOG_ID", "your-catalog-id"),
             model_type="classification",
             external_model_provider="AWS SageMaker",
             algorithm="xgboost",
@@ -172,9 +172,9 @@ async def example_complete_workflow():
     try:
         catalog_id = os.getenv("CATALOG_ID", "your-catalog-id")
         
-        # Step 1: Create model entry (use case)
-        print("Step 1: Creating model entry...")
-        model_entry_result = await create_model_entry(
+        # Step 1: Create use case
+        print("Step 1: Creating use case...")
+        use_case_result = await create_use_case(
             client=wxgov_client,
             name="Sentiment Analysis Model",
             description="NLP model for customer feedback sentiment analysis",
@@ -183,8 +183,8 @@ async def example_complete_workflow():
             status="development",
             tags=["nlp", "sentiment", "customer-feedback"]
         )
-        usecase_id = model_entry_result['result']['asset_id']
-        print(f"✅ Model entry created: {usecase_id}")
+        usecase_id = use_case_result['result']['asset_id']
+        print(f"✅ Use case created: {usecase_id}")
         
         # Step 2: Create external model
         print("\nStep 2: Creating external model...")
@@ -264,7 +264,7 @@ async def main():
     
     try:
         # Run individual examples
-        # await example_create_model_entry()
+        # await example_create_use_case()
         # await example_create_external_model()
         # await example_associate_workspaces()
         # await example_track_model()

@@ -70,7 +70,7 @@ Restart Claude Desktop.
 
 ## 📦 Available Tools
 
-### 1. create_model_entry
+### 1. create_use_case
 Create an AI use case:
 ```json
 {
@@ -146,7 +146,7 @@ Server status, authentication status, available tools
 
 **You:** "Create a model entry for a customer churn prediction use case in catalog abc-123"
 
-**Claude:** Uses `create_model_entry` tool with structured output showing:
+**Claude:** Uses `create_use_case` tool with structured output showing:
 - ✅ Asset ID
 - ✅ Status
 - ✅ Environment

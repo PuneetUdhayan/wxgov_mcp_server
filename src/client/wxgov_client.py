@@ -58,7 +58,7 @@ class WxGovClient:
         
         Args:
             method: HTTP method (GET, POST, PUT, DELETE)
-            path: API path (e.g., /v1/aigov/model_inventory/model_entries)
+            path: API path (e.g., /v1/aigov/model_inventory/use_cases)
             environment: Target environment
             api_key: API key for authentication
             **kwargs: Additional arguments for httpx request
@@ -106,6 +106,7 @@ class WxGovClient:
                 # Handle successful responses
                 if 200 <= response.status_code < 300:
                     logger.info(f"Request successful: {method} {path} -> {response.status_code}")
+                    logger.info(f"Request response body: {method} {path} -> {response.json()}")
                     
                     # Return JSON if available
                     if response.content:

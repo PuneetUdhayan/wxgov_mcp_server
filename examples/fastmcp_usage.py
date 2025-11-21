@@ -89,7 +89,7 @@ async def main():
             print("\nExample call structure:")
             print("""
 result = await session.call_tool(
-    "create_model_entry",
+    "create_use_case",
     arguments={
         "name": "Customer Churn Prediction",
         "description": "ML model to predict customer churn risk",

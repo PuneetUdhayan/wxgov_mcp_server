@@ -9,7 +9,7 @@ Your watsonx.governance MCP server has been successfully modernized from the low
 ### Files Created
 - ✅ `src/context.py` - AppContext dataclass for typed dependencies
 - ✅ `src/models/__init__.py` - Pydantic models package
-- ✅ `src/models/model_entry.py` - ModelEntryResult model
+- ✅ `src/models/use_case.py` - UseCaseResult model
 - ✅ `src/models/external_model.py` - ExternalModelResult model
 - ✅ `src/models/workspace.py` - WorkspaceAssociationResult model
 - ✅ `src/models/tracking.py` - TrackingResult model
@@ -65,23 +65,23 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[AppContext]:
 **Before:**
 ```python
 @app.tool()
-async def create_model_entry(...) -> str:
+async def create_use_case(...) -> str:
     config, iam_client, wxgov_client = get_clients()
-    result = await create_model_entry_impl(...)
+    result = await create_use_case_impl(...)
     return f"✅ {result['message']}"
 ```
 
 **After:**
 ```python
 @mcp.tool()
-async def create_model_entry(
+async def create_use_case(
     ...,
     ctx: Context[ServerSession, AppContext]
 ) -> ModelEntryResult:
     wxgov_client = ctx.request_context.lifespan_context.wxgov_client
-    await ctx.info("Creating model entry")
-    result = await create_model_entry_impl(...)
-    return ModelEntryResult(...)
+    await ctx.info("Creating use case")
+    result = await create_use_case_impl(...)
+    return UseCaseResult(...)
 ```
 
 ### 3. Entry Point
@@ -138,7 +138,7 @@ Query server configuration and status:
 ### 3. Context Injection
 Tools receive typed context automatically:
 ```python
-async def create_model_entry(
+async def create_use_case(
     ...,
     ctx: Context[ServerSession, AppContext]
 ) -> ModelEntryResult:
@@ -146,7 +146,7 @@ async def create_model_entry(
     wxgov_client = ctx.request_context.lifespan_context.wxgov_client
     
     # Log progress
-    await ctx.info("Creating model entry")
+    await ctx.info("Creating use case")
     await ctx.error("Failed to create entry")
 ```
 
@@ -170,7 +170,7 @@ uv run mcp dev main.py
 
 ### Test Tools
 All four tools should work identically:
-1. `create_model_entry` - Create AI use cases
+1. `create_use_case` - Create AI use cases
 2. `create_external_model` - Register external models
 3. `associate_workspaces_to_use_case` - Link workspaces
 4. `track_model` - Track model versions

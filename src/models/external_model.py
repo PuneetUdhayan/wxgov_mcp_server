@@ -11,7 +11,7 @@ class ExternalModelResult(BaseModel):
     asset_id: str = Field(description="Created external model asset ID")
     name: str = Field(description="Model name")
     description: str = Field(description="Model description")
-    catalog_id: str = Field(description="Catalog ID where model was created")
+    inventory_id: str = Field(description="Inventory ID where model was created")
     model_type: str = Field(description="Type of model")
     external_model_provider: str = Field(description="External provider name")
     algorithm: str | None = Field(None, description="Algorithm used")

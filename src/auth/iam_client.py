@@ -51,7 +51,7 @@ class IAMClient:
     ) -> str:
         """
         Get access token from IAM service.
-        Uses cached token if available and valid.
+        Uses cached token if available and valid for the given API key.
         
         Args:
             api_key: API key (defaults to config)
@@ -64,15 +64,15 @@ class IAMClient:
         Raises:
             AuthenticationError: If authentication fails
         """
-        # Check cache first
-        if not force_refresh:
-            cached_token = await self.token_cache.get_token()
-            if cached_token:
-                return cached_token
-        
-        # Get configuration
+        # Get configuration and API key
         env_config = self.config.get_environment_config(environment)
         api_key = api_key or self.config.get_api_key(environment)
+        
+        # Check cache first (using API key as cache key)
+        if not force_refresh:
+            cached_token = await self.token_cache.get_token(api_key)
+            if cached_token:
+                return cached_token
         
         logger.info(f"Requesting new access token from IAM ({environment or self.config.environment})")
         
@@ -118,8 +118,8 @@ class IAMClient:
                     details={"response": token_data}
                 )
             
-            # Cache the token
-            await self.token_cache.set_token(access_token, expires_in)
+            # Cache the token with API key as cache key
+            await self.token_cache.set_token(api_key, access_token, expires_in)
             
             logger.info(f"Successfully obtained access token (expires in {expires_in}s)")
             return access_token
@@ -137,9 +137,14 @@ class IAMClient:
                 details={"error_type": type(e).__name__}
             )
     
-    async def clear_cache(self) -> None:
-        """Clear cached token."""
-        await self.token_cache.clear()
+    async def clear_cache(self, api_key: Optional[str] = None) -> None:
+        """
+        Clear cached token(s).
+        
+        Args:
+            api_key: Optional API key to clear. If None, clears all tokens.
+        """
+        await self.token_cache.clear(api_key)
     
     async def __aenter__(self):
         """Async context manager entry."""

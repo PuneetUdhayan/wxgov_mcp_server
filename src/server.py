@@ -13,12 +13,14 @@ from src.config import get_config
 from src.context import AppContext
 from src.models import (
     ExternalModelResult,
-    ModelEntryResult,
+    InventoryListResult,
+    UseCaseResult,
     TrackingResult,
     WorkspaceAssociationResult,
 )
 from src.tools.external_model import create_external_model as create_external_model_impl
-from src.tools.model_entry import create_model_entry as create_model_entry_impl
+from src.tools.inventory import list_inventories as list_inventories_impl
+from src.tools.use_case import create_use_case as create_use_case_impl
 from src.tools.tracking import track_model as track_model_impl
 from src.tools.workspace import associate_workspaces_to_use_case as associate_workspaces_impl
 from src.utils.logger import setup_logger
@@ -65,7 +67,7 @@ mcp = FastMCP(
     instructions=(
         "MCP server for IBM watsonx.governance API. "
         "Manage AI model lifecycle, governance, and compliance tracking. "
-        "Create model entries, register external models, associate workspaces, and track model versions."
+        "Create use cases, register external models, associate workspaces, and track model versions."
     ),
     lifespan=app_lifespan
 )
@@ -76,38 +78,32 @@ mcp = FastMCP(
 # ============================================================================
 
 @mcp.tool()
-async def create_model_entry(
-    name: str,
-    description: str,
-    catalog_id: str,
+async def list_inventories(
     ctx: Context[ServerSession, AppContext],
-    risk_level: Literal["low", "medium", "high"] = "low",
-    status: Literal["development", "validation", "production", "retired"] = "development",
-    owner: str | None = None,
-    tags: list[str] | None = None,
-    environment: Literal["dev", "staging", "production"] | None = None
-) -> ModelEntryResult:
+    limit: int = 50,
+    skip: int = 0,
+    name: str | None = None,
+    environment: Literal["dev", "staging", "production"] | None = None,
+    api_key: str | None = None
+) -> InventoryListResult:
     """
-    Create a new Model Entry (AI Use Case) in watsonx.governance.
+    List all inventories (categories) in watsonx.governance.
     
-    A Model Entry represents an AI use case that can track multiple model versions
-    throughout their lifecycle.
+    Inventories are containers that organize AI assets and use cases.
+    They were previously called "catalogs" but are now referred to as "inventories".
     
     Args:
-        name: Name of the model entry
-        description: Detailed description of the AI use case
-        catalog_id: Target catalog GUID where the model entry will be created
         ctx: Context with access to clients and logging (auto-injected)
-        risk_level: Risk level (low, medium, high). Defaults to "low"
-        status: Current status (development, validation, production, retired). Defaults to "development"
-        owner: Owner identifier (optional, defaults to authenticated user)
-        tags: Optional list of tags for categorization
+        limit: Maximum number of inventories to return (default: 50)
+        skip: Number of inventories to skip for pagination (default: 0)
+        name: Optional filter by inventory name
         environment: Target environment (dev/staging/production, optional)
+        api_key: Optional API key (defaults to environment variable)
     
     Returns:
-        ModelEntryResult with created model entry details
+        InventoryListResult with list of inventories
     """
-    await ctx.info(f"Creating model entry: {name}")
+    await ctx.info(f"Listing inventories (limit: {limit}, skip: {skip})")
     
     try:
         # Get client from context
@@ -115,22 +111,85 @@ async def create_model_entry(
         config = ctx.request_context.lifespan_context.config
         
         # Call implementation
-        result = await create_model_entry_impl(
-            wxgov_client, name, description, catalog_id,
-            risk_level, status, owner, tags, None, environment
+        result = await list_inventories_impl(
+            wxgov_client, limit, skip, name, environment, api_key
         )
         
         # Extract data for structured output
         result_data = result["result"]
         env = environment or config.environment
         
-        await ctx.info(f"Model entry created successfully: {result_data.get('asset_id')}")
+        await ctx.info(f"Retrieved {len(result_data['inventories'])} inventories")
         
-        return ModelEntryResult(
+        return InventoryListResult(
+            inventories=result_data["inventories"],
+            total_count=result_data["total_count"],
+            message=result["message"],
+            environment=env
+        )
+    except Exception as e:
+        await ctx.error(f"Failed to list inventories: {str(e)}")
+        raise
+
+
+@mcp.tool()
+async def create_use_case(
+    name: str,
+    description: str,
+    inventory_id: str,
+    ctx: Context[ServerSession, AppContext],
+    risk_level: Literal["low", "medium", "high"] = "low",
+    status: Literal["development", "validation", "production", "retired"] = "development",
+    owner: str | None = None,
+    tags: list[str] | None = None,
+    environment: Literal["dev", "staging", "production"] | None = None,
+    api_key: str | None = None
+) -> UseCaseResult:
+    """
+    Create a new Use Case (AI Use Case) in watsonx.governance.
+    
+    A Use Case represents an AI use case that can track multiple model versions
+    throughout their lifecycle.
+    
+    Args:
+        name: Name of the use case
+        description: Detailed description of the AI use case
+        inventory_id: Target inventory GUID where the use case will be created
+        ctx: Context with access to clients and logging (auto-injected)
+        risk_level: Risk level (low, medium, high). Defaults to "low"
+        status: Current status (development, validation, production, retired). Defaults to "development"
+        owner: Owner identifier (optional, defaults to authenticated user)
+        tags: Optional list of tags for categorization
+        environment: Target environment (dev/staging/production, optional)
+        api_key: Optional API key (defaults to environment variable)
+    
+    Returns:
+        UseCaseResult with created use case details
+    """
+    await ctx.info(f"Creating use case: {name}")
+    
+    try:
+        # Get client from context
+        wxgov_client = ctx.request_context.lifespan_context.wxgov_client
+        config = ctx.request_context.lifespan_context.config
+        
+        # Call implementation
+        result = await create_use_case_impl(
+            wxgov_client, name, description, inventory_id,
+            risk_level, status, owner, tags, None, environment, api_key
+        )
+        
+        # Extract data for structured output
+        result_data = result["result"]
+        env = environment or config.environment
+        
+        await ctx.info(f"Use case created successfully: {result_data.get('asset_id')}")
+        
+        return UseCaseResult(
             asset_id=result_data["asset_id"],
             name=result_data["name"],
             description=result_data["description"],
-            catalog_id=result_data["catalog_id"],
+            inventory_id=result_data["inventory_id"],
             risk_level=result_data["risk_level"],
             status=result_data["status"],
             created_at=result_data.get("created_at"),
@@ -140,7 +199,7 @@ async def create_model_entry(
             environment=env
         )
     except Exception as e:
-        await ctx.error(f"Failed to create model entry: {str(e)}")
+        await ctx.error(f"Failed to create use case: {str(e)}")
         raise
 
 
@@ -148,7 +207,7 @@ async def create_model_entry(
 async def create_external_model(
     name: str,
     description: str,
-    catalog_id: str,
+    inventory_id: str,
     model_type: str,
     external_model_provider: str,
     ctx: Context[ServerSession, AppContext],
@@ -156,7 +215,8 @@ async def create_external_model(
     algorithm: str | None = None,
     deployment_details: dict[str, Any] | None = None,
     tags: list[str] | None = None,
-    environment: Literal["dev", "staging", "production"] | None = None
+    environment: Literal["dev", "staging", "production"] | None = None,
+    api_key: str | None = None
 ) -> ExternalModelResult:
     """
     Create an external model (Model Stub) in watsonx.governance.
@@ -167,7 +227,7 @@ async def create_external_model(
     Args:
         name: Model name
         description: Model description
-        catalog_id: Target catalog GUID
+        inventory_id: Target inventory GUID
         model_type: Type of model (e.g., 'classification', 'regression', 'clustering')
         external_model_provider: Provider name (e.g., 'AWS SageMaker', 'Azure ML', 'Custom')
         ctx: Context with access to clients and logging (auto-injected)
@@ -176,6 +236,7 @@ async def create_external_model(
         deployment_details: Optional deployment information (endpoint URL, version, etc.)
         tags: Optional list of tags for categorization
         environment: Target environment (dev/staging/production, optional)
+        api_key: Optional API key (defaults to environment variable)
     
     Returns:
         ExternalModelResult with created external model details
@@ -189,9 +250,9 @@ async def create_external_model(
         
         # Call implementation
         result = await create_external_model_impl(
-            wxgov_client, name, description, catalog_id,
+            wxgov_client, name, description, inventory_id,
             model_type, external_model_provider, input_type,
-            algorithm, deployment_details, None, None, tags, environment
+            algorithm, deployment_details, None, None, tags, environment, api_key
         )
         
         # Extract data for structured output
@@ -204,7 +265,7 @@ async def create_external_model(
             asset_id=result_data["asset_id"],
             name=result_data["name"],
             description=result_data["description"],
-            catalog_id=result_data["catalog_id"],
+            inventory_id=result_data["inventory_id"],
             model_type=result_data["model_type"],
             external_model_provider=result_data["external_model_provider"],
             algorithm=result_data.get("algorithm"),
@@ -227,7 +288,8 @@ async def associate_workspaces_to_use_case(
     workspaces: list[dict[str, str]],
     ctx: Context[ServerSession, AppContext],
     phase_name: Literal["Develop", "Validate", "Operate"] = "Develop",
-    environment: Literal["dev", "staging", "production"] | None = None
+    environment: Literal["dev", "staging", "production"] | None = None,
+    api_key: str | None = None
 ) -> WorkspaceAssociationResult:
     """
     Associate workspaces (projects/spaces) with an AI use case.
@@ -245,6 +307,7 @@ async def associate_workspaces_to_use_case(
         ctx: Context with access to clients and logging (auto-injected)
         phase_name: Lifecycle phase (Develop, Validate, Operate). Defaults to "Develop"
         environment: Target environment (dev/staging/production, optional)
+        api_key: Optional API key (defaults to environment variable)
     
     Returns:
         WorkspaceAssociationResult with association details
@@ -259,7 +322,7 @@ async def associate_workspaces_to_use_case(
         # Call implementation
         result = await associate_workspaces_impl(
             wxgov_client, ai_usecase_id, inventory_id,
-            workspaces, phase_name, environment
+            workspaces, phase_name, environment, api_key
         )
         
         env = environment or config.environment
@@ -291,7 +354,8 @@ async def track_model(
     ctx: Context[ServerSession, AppContext],
     phase: Literal["Develop", "Validate", "Operate"] = "Develop",
     owner: str | None = None,
-    environment: Literal["dev", "staging", "production"] | None = None
+    environment: Literal["dev", "staging", "production"] | None = None,
+    api_key: str | None = None
 ) -> TrackingResult:
     """
     Track an external model to an AI use case.
@@ -310,6 +374,7 @@ async def track_model(
         phase: Lifecycle phase (Develop, Validate, Operate). Defaults to "Develop"
         owner: Owner identifier (optional)
         environment: Target environment (dev/staging/production, optional)
+        api_key: Optional API key (defaults to environment variable)
     
     Returns:
         TrackingResult with model tracking details
@@ -325,7 +390,7 @@ async def track_model(
         result = await track_model_impl(
             wxgov_client, inventory_id, asset_id,
             usecase_inventory_id, usecase_id, version_number,
-            approach_id, phase, owner, None, environment
+            approach_id, phase, owner, None, environment, api_key
         )
         
         env = environment or config.environment
@@ -404,30 +469,11 @@ async def get_server_status(ctx: Context[ServerSession, AppContext]) -> str:
 - **Max Retries**: {config.max_retries}
 
 ## Tools Available
-- create_model_entry
+- list_inventories
+- create_use_case
 - create_external_model
 - associate_workspaces_to_use_case
 - track_model
 """
-
-
-# ============================================================================
-# LEGACY ENTRY POINT (for backward compatibility)
-# ============================================================================
-
-async def main():
-    """
-    Legacy entry point for backward compatibility.
-    
-    Note: With FastMCP, you should use `mcp.run()` directly instead.
-    This is kept for compatibility with existing deployment scripts.
-    """
-    logger.warning("Using legacy main() entry point. Consider using mcp.run() directly.")
-    mcp.run()
-
-
-if __name__ == "__main__":
-    # Direct execution - FastMCP handles everything
-    mcp.run()
 
 # Made with Bob

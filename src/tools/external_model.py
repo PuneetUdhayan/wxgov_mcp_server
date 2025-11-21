@@ -13,7 +13,7 @@ async def create_external_model(
     client: WxGovClient,
     name: str,
     description: str,
-    catalog_id: str,
+    inventory_id: str,
     model_type: str,
     external_model_provider: str,
     input_type: Optional[str] = None,
@@ -35,7 +35,7 @@ async def create_external_model(
         client: WxGov HTTP client
         name: Model name
         description: Model description
-        catalog_id: Target catalog GUID
+        inventory_id: Target inventory GUID
         model_type: Type of model (e.g., 'classification', 'regression', 'clustering')
         external_model_provider: Provider name (e.g., 'AWS SageMaker', 'Azure ML', 'Custom')
         input_type: Input data type (e.g., 'structured', 'unstructured', 'text', 'image')
@@ -64,7 +64,7 @@ async def create_external_model(
         ...     client=client,
         ...     name="Fraud Detection Model v1.2",
         ...     description="XGBoost model for fraud detection",
-        ...     catalog_id="abc-123-def",
+        ...     inventory_id="abc-123-def",
         ...     model_type="classification",
         ...     external_model_provider="AWS SageMaker",
         ...     algorithm="xgboost",
@@ -79,8 +79,8 @@ async def create_external_model(
     if not description or not description.strip():
         raise ValidationError("Model description cannot be empty", field="description")
     
-    if not catalog_id or not catalog_id.strip():
-        raise ValidationError("Catalog ID cannot be empty", field="catalog_id")
+    if not inventory_id or not inventory_id.strip():
+        raise ValidationError("Inventory ID cannot be empty", field="inventory_id")
     
     if not model_type or not model_type.strip():
         raise ValidationError("Model type cannot be empty", field="model_type")
@@ -91,7 +91,7 @@ async def create_external_model(
             field="external_model_provider"
         )
     
-    logger.info(f"Creating external model: {name} in catalog {catalog_id}")
+    logger.info(f"Creating external model: {name} in inventory {inventory_id}")
     
     # Prepare request body
     request_body: dict[str, Any] = {
@@ -123,7 +123,7 @@ async def create_external_model(
     try:
         response = await client.put(
             path="/v1/aigov/model_inventory/model_stub",
-            params={"catalog_id": catalog_id},
+            params={"catalog_id": inventory_id},
             json=request_body,
             environment=environment,
             api_key=api_key
@@ -140,14 +140,14 @@ async def create_external_model(
                 "asset_id": asset_id,
                 "name": name,
                 "description": description,
-                "catalog_id": catalog_id,
+                "inventory_id": inventory_id,
                 "model_type": model_type,
                 "external_model_provider": external_model_provider,
                 "algorithm": algorithm,
                 "created_at": created_at,
                 "tags": tags
             },
-            "message": f"Successfully created external model '{name}' in catalog {catalog_id}",
+            "message": f"Successfully created external model '{name}' in inventory {inventory_id}",
             "metadata": {
                 "environment": environment or client.config.environment,
                 "raw_response": response

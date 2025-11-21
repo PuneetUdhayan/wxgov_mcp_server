@@ -110,7 +110,7 @@ environments:
 
 ## 🛠️ Available Tools
 
-### 1. create_model_entry
+### 1. create_use_case
 
 Create a new Model Entry (AI Use Case) in watsonx.governance.
 
@@ -306,7 +306,7 @@ wxgov_mcp_server/
 │   ├── config.py              # Configuration management
 │   ├── models/                # Pydantic response models (NEW)
 │   │   ├── __init__.py
-│   │   ├── model_entry.py     # ModelEntryResult
+│   │   ├── use_case.py     # UseCaseResult
 │   │   ├── external_model.py  # ExternalModelResult
 │   │   ├── workspace.py       # WorkspaceAssociationResult
 │   │   └── tracking.py        # TrackingResult
@@ -319,7 +319,7 @@ wxgov_mcp_server/
 │   ├── client/
 │   │   └── wxgov_client.py    # HTTP client
 │   ├── tools/
-│   │   ├── model_entry.py     # Model entry implementation
+│   │   ├── use_case.py     # Use case implementation
 │   │   ├── external_model.py  # External model implementation
 │   │   ├── workspace.py       # Workspace association implementation
 │   │   └── tracking.py        # Model tracking implementation
@@ -433,7 +433,7 @@ For issues and questions:
 
 ### v0.1.0
 - Initial release with low-level Server
-- Four core tools: create_model_entry, create_external_model, associate_workspaces_to_use_case, track_model
+- Four core tools: create_use_case, create_external_model, associate_workspaces_to_use_case, track_model
 - Multi-environment support
 - Automatic authentication with token caching
 - Comprehensive error handling and logging
