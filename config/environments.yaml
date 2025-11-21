@@ -1,0 +1,25 @@
+environments:
+  dev:
+    api_url: "https://api.dev.dataplatform.cloud.ibm.com"
+    iam_url: "https://iam.test.cloud.ibm.com"
+    api_key_env_var: "WXGOV_DEV_API_KEY"
+    
+  staging:
+    api_url: "https://api.stage1.dataplatform.cloud.ibm.com"
+    iam_url: "https://iam.test.cloud.ibm.com"
+    api_key_env_var: "WXGOV_STAGING_API_KEY"
+    
+  production:
+    api_url: "https://api.dataplatform.cloud.ibm.com"
+    iam_url: "https://iam.cloud.ibm.com"
+    api_key_env_var: "WXGOV_PROD_API_KEY"
+
+default_environment: "production"
+token_refresh_buffer_seconds: 300  # Refresh 5 min before expiry
+request_timeout_seconds: 30
+max_retries: 3
+retry_delay_seconds: 1.0
+retry_max_delay_seconds: 10.0
+retry_exponential_base: 2
+
+# Made with Bob
